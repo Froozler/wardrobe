@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Capsule - Studio & Closet</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#F7F5F0">
+    
+    <style>
+        :root {
+            --bg-main: #F7F5F0;
+            --bg-sheet: #FFFFFF;
+            --text-dark: #1A1A1A;
+            --text-light: #8E8E8E;
+            --accent: #E5D5C5;
+            --radius: 24px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg-main); color: var(--text-dark); height: 100vh; overflow: hidden; display: flex; justify-content: center; }
+
+        .app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; position: relative; background: var(--bg-main); }
+
+        /* Header */
+        header { padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; z-index: 10; flex-shrink: 0; }
+        .logo { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
+        .trip-pill { background: #fff; padding: 8px 16px; border-radius: 30px; font-size: 0.85rem; font-weight: 500; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+
+        /* Main Views */
+        .view { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+        .view.active { display: flex; }
+
+        /* --- STUDIO VIEW --- */
+        .canvas { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; padding-bottom: 20px; }
+        .avatar { width: 160px; height: 380px; background: #EAE6DF; border-radius: 100px; position: relative; display: flex; flex-direction: column; align-items: center; }
+        .avatar::before { content: ''; position: absolute; top: -30px; width: 60px; height: 80px; background: #EAE6DF; border-radius: 40px; }
+        
+        .clothing-layer { position: absolute; width: 140%; left: -20%; object-fit: contain; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+        .clothing-layer.active { opacity: 1; mix-blend-mode: multiply; }
+
+        #layer-top { top: 10%; height: 45%; z-index: 3; }
+        #layer-bottom { top: 45%; height: 50%; z-index: 2; }
+        #layer-shoes { bottom: -5%; height: 20%; z-index: 4; }
+
+        .sheet { background: var(--bg-sheet); border-radius: var(--radius) var(--radius) 0 0; height: 40vh; display: flex; flex-direction: column; box-shadow: 0 -4px 20px rgba(0,0,0,0.05); z-index: 20; flex-shrink: 0; }
+        .sheet-header { padding: 20px 24px 10px; display: flex; gap: 16px; align-items: center; }
+        .tab { background: none; border: none; font-size: 1rem; font-weight: 600; color: var(--text-light); padding: 5px 0; cursor: pointer; }
+        .tab.active { color: var(--text-dark); border-bottom: 2px solid var(--text-dark); }
+        
+        .grid { display: none; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 10px 24px 24px; overflow-y: auto; flex: 1; }
+        .grid.active { display: grid; }
+        
+        .item-card { background: #F9F9F9; border-radius: 16px; aspect-ratio: 1; display: flex; justify-content: center; align-items: center; padding: 10px; cursor: pointer; border: 2px solid transparent; transition: border 0.2s; position: relative; }
+        .item-card.selected { border-color: var(--text-dark); }
+        .item-card img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+
+        /* --- CLOSET VIEW --- */
+        .closet-container { flex: 1; background: var(--bg-sheet); border-radius: var(--radius) var(--radius) 0 0; padding: 24px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -4px 20px rgba(0,0,0,0.05); }
+        
+        .add-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+        .input-group { display: flex; gap: 8px; }
+        .url-input { flex: 1; padding: 12px 16px; border: 1px solid #EAE6DF; border-radius: 12px; font-size: 0.95rem; outline: none; background: #F9F9F9; }
+        .url-input:focus { border-color: var(--text-dark); }
+        .cat-select { padding: 12px; border: 1px solid #EAE6DF; border-radius: 12px; font-size: 0.95rem; background: #F9F9F9; outline: none; }
+        .add-btn { background: var(--text-dark); color: #fff; border: none; padding: 12px; border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+        
+        .closet-inventory { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; }
+
+        /* Bottom Navigation */
+        .bottom-nav { display: flex; background: var(--bg-sheet); padding: 16px 24px 24px; border-top: 1px solid #EAE6DF; justify-content: space-around; flex-shrink: 0; }
+        .nav-btn { background: none; border: none; font-size: 0.9rem; font-weight: 600; color: var(--text-light); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+        .nav-btn.active { color: var(--text-dark); }
+        .nav-btn.active::after { content: ''; display: block; width: 4px; height: 4px; background: var(--text-dark); border-radius: 50%; margin-top: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="app">
+        <header>
+            <div class="logo">capsule.</div>
+            <div class="trip-pill">📍 Tokyo Autumn</div>
+        </header>
+
+        <div id="view-studio" class="view active">
+            <div class="canvas">
+                <div class="avatar">
+                    <img id="layer-top" class="clothing-layer" src="" alt="Top">
+                    <img id="layer-bottom" class="clothing-layer" src="" alt="Bottom">
+                    <img id="layer-shoes" class="clothing-layer" src="" alt="Shoes">
+                </div>
+            </div>
+
+            <div class="sheet">
+                <div class="sheet-header">
+                    <button class="tab active" onclick="setStudioCategory('top')">Tops</button>
+                    <button class="tab" onclick="setStudioCategory('bottom')">Bottoms</button>
+                    <button class="tab" onclick="setStudioCategory('shoes')">Shoes</button>
+                </div>
+                <div id="grid-top" class="grid active"></div>
+                <div id="grid-bottom" class="grid"></div>
+                <div id="grid-shoes" class="grid"></div>
+            </div>
+        </div>
+
+        <div id="view-closet" class="view">
+            <div class="closet-container">
+                <h2 style="font-size: 1.2rem; margin-bottom: 16px;">Add via URL</h2>
+                
+                <div class="add-form">
+                    <div class="input-group">
+                        <input type="url" id="img-url-input" class="url-input" placeholder="Paste image URL ending in .jpg/.png">
+                        <select id="img-cat-select" class="cat-select">
+                            <option value="top">Top</option>
+                            <option value="bottom">Bottom</option>
+                            <option value="shoes">Shoes</option>
+                        </select>
+                    </div>
+                    <button class="add-btn" onclick="addFromUrl()">Save to Closet</button>
+                </div>
+
+                <h3 style="font-size: 1rem; color: var(--text-light); margin-bottom: 12px; margin-top: 8px;">All Items</h3>
+                <div id="closet-inventory" class="closet-inventory">
+                    </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-btn active" onclick="switchMainView('studio', this)">
+                <span style="font-size: 1.2rem;">✨</span> Studio
+            </button>
+            <button class="nav-btn" onclick="switchMainView('closet', this)">
+                <span style="font-size: 1.2rem;">📦</span> Closet
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Single Source of Truth Database
+        const WARDROBE = {
+            top: [
+                "https://fakestoreapi.com/img/71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_.jpg",
+                "https://fakestoreapi.com/img/71li-ujtlVG._AC_UX679_.jpg"
+            ],
+            bottom: [
+                "https://m.media-amazon.com/images/I/61cGpL60kVL._AC_UY879_.jpg", 
+                "https://m.media-amazon.com/images/I/51r-xI12qQL._AC_UY879_.jpg"  
+            ],
+            shoes: [
+                "https://m.media-amazon.com/images/I/71D9ImsvEtL._AC_UY695_.jpg", 
+                "https://m.media-amazon.com/images/I/61N+Vtzq7HL._AC_UY695_.jpg"  
+            ]
+        };
+
+        let currentStudioCategory = 'top';
+
+        // Initialize App
+        function init() {
+            renderAllStudioGrids();
+            renderClosetInventory();
+            
+            // Auto-equip defaults
+            equip('top', WARDROBE.top[0]);
+            equip('bottom', WARDROBE.bottom[0]);
+            equip('shoes', WARDROBE.shoes[0]);
+        }
+
+        // --- NAVIGATION LOGIC ---
+        function switchMainView(viewName, btnElement) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+        }
+
+        // --- STUDIO LOGIC ---
+        function renderAllStudioGrids() {
+            Object.keys(WARDROBE).forEach(category => {
+                const grid = document.getElementById(`grid-${category}`);
+                grid.innerHTML = '';
+                
+                WARDROBE[category].forEach((imgSrc) => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.onclick = () => equip(category, imgSrc, card);
+                    card.innerHTML = `<img src="${imgSrc}" loading="lazy">`;
+                    grid.appendChild(card);
+                });
+            });
+        }
+
+        function setStudioCategory(category) {
+            currentStudioCategory = category;
+            
+            // Update Tabs
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update Grids
+            document.querySelectorAll('.grid').forEach(g => g.classList.remove('active'));
+            document.getElementById(`grid-${category}`).classList.add('active');
+        }
+
+        function equip(category, imgSrc, cardElement = null) {
+            const layer = document.getElementById(`layer-${category}`);
+            layer.src = imgSrc;
+            layer.classList.add('active');
+
+            if (cardElement) {
+                const grid = document.getElementById(`grid-${category}`);
+                grid.querySelectorAll('.item-card').forEach(c => c.classList.remove('selected'));
+                cardElement.classList.add('selected');
+            }
+        }
+
+        // --- CLOSET LOGIC ---
+        function renderClosetInventory() {
+            const inventory = document.getElementById('closet-inventory');
+            inventory.innerHTML = '';
+            
+            // Render all items from all categories into one global grid
+            Object.keys(WARDROBE).forEach(category => {
+                WARDROBE[category].forEach((imgSrc) => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    // Show a tiny category indicator
+                    card.innerHTML = `
+                        <span style="position:absolute; top:4px; right:6px; font-size:0.6rem; color:#aaa; text-transform:uppercase;">${category}</span>
+                        <img src="${imgSrc}" loading="lazy">
+                    `;
+                    inventory.appendChild(card);
+                });
+            });
+        }
+
+        function addFromUrl() {
+            const urlInput = document.getElementById('img-url-input');
+            const catInput = document.getElementById('img-cat-select');
+            
+            const url = urlInput.value.trim();
+            const category = catInput.value;
+            
+            if (!url) return alert('Please paste a valid image URL');
+
+            // 1. Add to Database
+            WARDROBE[category].unshift(url);
+            
+            // 2. Update UI Everywhere
+            renderAllStudioGrids();
+            renderClosetInventory();
+            
+            // 3. Auto-equip the new item in the studio
+            equip(category, url);
+            
+            // 4. Reset Form
+            urlInput.value = '';
+            
+            // Optional: Give feedback
+            urlInput.placeholder = "Added! Paste another...";
+            setTimeout(() => urlInput.placeholder = "Paste image URL ending in .jpg/.png", 2000);
+        }
+
+        // Boot up
+        window.onload = init;
+    </script>
+</body>
+</html>
